@@ -54,7 +54,7 @@ Für lokale Läufe sind keine Zugangsdaten nötig. Hochladen kann nur der Workfl
 
 | Workflow | Zeitplan | Ziel |
 |---|---|---|
-| `export.yml` (Build RadlVorrangNetz App GeoJSON) | sonntags 19:00 UTC und manuell | Webspace `App/`, datierte Kopien in `App/save/` |
+| `export.yml` (Build RadlVorrangNetz App GeoJSON) | montags 05:10 UTC (nach dem Lauf der Masterliste) und manuell | Webspace `App/`, datierte Kopien in `App/save/` |
 | `osmexport.yml` (Export OSM POIs) | montags 03:30 UTC und manuell | Webspace `App/poi/`, Kopien in `App/save/` |
 
 Der Upload läuft per FTP mit TLS auf das Webhosting von munichways.de. Die

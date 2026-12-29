@@ -1,0 +1,59 @@
+name: Update Masterliste Excel lists
+
+on:
+  workflow_dispatch:
+    inputs:
+      nur_pruefen:
+        description: "Nur prüfen, nichts in Drive ändern"
+        type: boolean
+        default: false
+  schedule:
+    # Monday 05:40 UTC, reads the Google Sheet directly
+    - cron: "40 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: listen
+
+jobs:
+  listen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: pip install -r listen/requirements.txt
+
+      - name: Test
+        run: python -m unittest discover -s tests -p "test_*_listen.py"
+
+      - name: Download Masterliste
+        run: |
+          url="$(python -c 'import tomllib; print(tomllib.load(open("listen/listen.toml", "rb"))["quelle"]["url"])')"
+          curl -L --fail --silent --show-error --retry 5 --retry-delay 15 --retry-all-errors \
+            -o "$RUNNER_TEMP/masterliste.xlsx" "$url"
+
+      - name: Build lists
+        run: python listen/build_listen.py --quelle "$RUNNER_TEMP/masterliste.xlsx" --ausgabe data/listen
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: listen
+          if-no-files-found: error
+          path: data/listen/*.xlsx
+
+      - name: Update files in Google Drive
+        env:
+          GOOGLE_DRIVE_UPLOAD_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_DRIVE_UPLOAD_SERVICE_ACCOUNT_JSON }}
+          NUR_PRUEFEN: ${{ inputs.nur_pruefen && '--nur-pruefen' || '' }}
+        run: python listen/upload_listen.py $NUR_PRUEFEN

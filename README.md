@@ -1,4 +1,4 @@
-# radlvorrangnetz-export
+# munichways-daten
 
 Erzeugt jede Woche automatisch die München-Karten des MunichWays
 RadlVorrang-Netzes und Dateien mit nützlichen Orten (POIs) für die MunichWays App.
@@ -30,6 +30,25 @@ Der POI-Export liest OpenStreetMap über die Overpass-API für Oberbayern:
 Trinkwasserstellen (nur `drinking_water=yes`), öffentliche Toiletten und
 Fahrrad-Reparaturstationen. Die App lädt sie von `App/poi/`.
 
+## Excel-Listen aus der Masterliste
+
+`listen/build_listen.py` erzeugt aus der Masterliste (Google Sheet) 31 Excel-Listen
+mit den offenen Maßnahmen: eine je Münchner Stadtbezirk, die Top 100 und fünf
+Maßnahmen-Kategorien. Interne Spalten kommen nicht in die Listen.
+Zu finden sind sie unter [munichways.de/listen](https://www.munichways.de/listen).
+
+- `listen/listen.toml`: welche Listen es gibt.
+- `listen/drive.toml`: feste Datei-ID in Google Drive je Liste.
+- `listen/upload_listen.py`: ersetzt den Inhalt dieser Dateien. Die Links bleiben gleich.
+
+Bei fehlenden Spalten, zu wenigen Einträgen, doppelter `unique_id`, unbekanntem
+Status oder fehlender Priorität bricht der Lauf ab. Dann bleiben die bisherigen
+Listen in Drive stehen.
+
+**Neue Liste:** Block in `listen.toml` ergänzen, Datei einmal von Hand in den
+Drive-Ordner `Download/Listen` laden und ihre ID in `drive.toml` eintragen.
+Ändert sich ein Dateiname, muss er auch in Drive und `drive.toml` geändert werden.
+
 ## Lokal starten
 
 Voraussetzungen: Python 3.11 oder neuer.
@@ -37,7 +56,7 @@ Voraussetzungen: Python 3.11 oder neuer.
 ```sh
 python -m venv .venv
 . .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt -r listen/requirements.txt
 
 mkdir -p data
 curl -L -o data/IST_RadlVorrangNetz_MunichWays_V20.geojson \
@@ -45,6 +64,7 @@ curl -L -o data/IST_RadlVorrangNetz_MunichWays_V20.geojson \
 
 python scripts/build_all_radlvorrangnetz_ist.py   # oder ein anderes Skript aus der Tabelle
 python scripts/build_osm_drinking_water.py        # POIs, braucht Internet (Overpass)
+python listen/build_listen.py --ausgabe data/listen   # Excel-Listen
 python -m unittest discover -s tests              # Tests
 ```
 
@@ -56,10 +76,12 @@ Für lokale Läufe sind keine Zugangsdaten nötig. Hochladen kann nur der Workfl
 |---|---|---|
 | `export.yml` (Build RadlVorrangNetz App GeoJSON) | montags 05:10 UTC (nach dem Lauf der Masterliste) und manuell | Webspace `App/`, datierte Kopien in `App/save/` |
 | `osmexport.yml` (Export OSM POIs) | montags 03:30 UTC und manuell | Webspace `App/poi/`, Kopien in `App/save/` |
+| `listen.yml` (Update Masterliste Excel lists) | montags 05:40 UTC und manuell, auf Wunsch nur als Prüfung | Google Drive, Ordner `Download/Listen` |
 
-Der Upload läuft per FTP mit TLS auf das Webhosting von munichways.de. Die
+Der Upload der Karten und POIs läuft per FTP mit TLS auf das Webhosting von munichways.de. Die
 Zugangsdaten (`FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`) liegen als
-Variablen und Secrets in den GitHub-Einstellungen der Organisation.
+Variablen und Secrets in den GitHub-Einstellungen der Organisation. Für Google
+Drive dient das Secret `GOOGLE_DRIVE_UPLOAD_SERVICE_ACCOUNT_JSON`.
 
 ## Weiterführend
 

@@ -1,0 +1,61 @@
+# Einstellungen für die Excel-Auszüge aus der Masterliste.
+# Eine neue Liste braucht nur einen weiteren [[liste]]-Block.
+
+[quelle]
+url = "https://docs.google.com/spreadsheets/d/1PZ_4oEh7ycMILtyvlzan2lax4qjPPQeQLvmxTJbDpds/export?format=xlsx"
+blatt = "Maßnahmen"
+# Weniger Einträge bedeuten: Beim Lesen ist etwas schiefgegangen, es wird nichts erzeugt.
+mindestens = 3500
+
+[status]
+offen = ["offen", "beantragt", "beschlossen", "in_Umsetzung_BAU"]
+erreicht = ["umgesetzt_allgemein", "umgesetzt_nach_REM"]
+
+[[liste]]
+name = "BA"
+je_bezirk = true
+nur_region = "LHM-"
+datei = "{bezirk}_{bezirk_name}_Radverkehr_Massnahmen.xlsx"
+titel = "Radverkehr in {bezirk_name} ({bezirk})"
+
+[[liste]]
+name = "Top 100"
+nur_region = "LHM-"
+anzahl = 100
+datei = "Top100_Radverkehr_Muenchen.xlsx"
+titel = "Top 100 Radverkehr in München"
+
+[[liste]]
+name = "Dooring-Schutzstreifen"
+nur_region = "LHM-"
+kategorie = "Dooring-Schutzstreifen"
+datei = "Kategorie_Dooring-Schutzstreifen.xlsx"
+titel = "Dooring-Schutzstreifen in München"
+
+[[liste]]
+name = "Fahrrad Symbole"
+nur_region = "LHM-"
+kategorie = "Fahrrad Symbole"
+datei = "Kategorie_Fahrrad-Symbole.xlsx"
+titel = "Fahrrad-Symbole auf der Fahrbahn in München"
+
+[[liste]]
+name = "gleichberechtigte Ampelschaltung"
+nur_region = "LHM-"
+kategorie = "gleichberechtigte Ampelschaltung"
+datei = "Kategorie_Ampelschaltung.xlsx"
+titel = "Gleichberechtigte Ampelschaltung in München"
+
+[[liste]]
+name = "ebener Radweg"
+nur_region = "LHM-"
+kategorie = "ebener Radweg"
+datei = "Kategorie_Ebene-Radwege.xlsx"
+titel = "Ebene Radwege in München"
+
+[[liste]]
+name = "geschützter Radweg"
+nur_region = "LHM-"
+kategorie = "geschützter Radweg"
+datei = "Kategorie_Geschuetzte-Radwege.xlsx"
+titel = "Geschützte Radwege in München"

@@ -53,7 +53,7 @@ def fetch_overpass(
                 data=body,
                 headers={
                     "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-                    "User-Agent": "MunichWays-radlvorrangnetz-export/1.0",
+                    "User-Agent": "MunichWays-daten/1.0",
                 },
             )
             try:

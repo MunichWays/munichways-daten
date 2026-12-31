@@ -1,8 +1,13 @@
 name: Build MunichWays V21
 
-# Only builds and checks. Publishing (release, webspace) follows in a later step.
+# Only by hand for now. A weekly schedule follows once the first published run is checked.
 on:
   workflow_dispatch:
+    inputs:
+      veroeffentlichen:
+        description: "Als Release und auf dem Webspace veröffentlichen (sonst nur bauen)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,7 +17,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: v21/package-lock.json
+      - run: npm ci && npm test
+        working-directory: v21
+      - name: Test the publishing scripts
+        run: |
+          sudo apt-get update && sudo apt-get install --yes lftp
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyftpdlib==2.0.1 pyopenssl==24.3.0
+          shellcheck publish/*.sh publish/test/*.sh
+          PATH="$RUNNER_TEMP/venv/bin:$PATH" bash publish/test/test_publish.sh
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -26,7 +52,6 @@ jobs:
           cache: npm
           cache-dependency-path: v21/package-lock.json
       - run: npm ci
-      - run: npm test
       - name: Build from Masterliste, mappings and OpenStreetMap
         env:
           SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
@@ -35,6 +60,7 @@ jobs:
           trap 'rm -f secret.json' EXIT
           printf '%s' "$SERVICE_ACCOUNT_JSON" > secret.json
           node main.mjs
+          chmod 644 ../data/*
       - uses: actions/upload-artifact@v6
         with:
           name: munichways-v21
@@ -43,3 +69,59 @@ jobs:
             data/MunichWays_V21.geojson
             data/MunichWays_V21.report.json
             data/Hauptstrecken.geojson
+
+  release:
+    needs: build
+    if: inputs.veroeffentlichen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          name: munichways-v21
+          path: data
+      - run: bash publish/release.sh data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  # Independent of whether the release was new: if an earlier upload failed, this run repairs it.
+  webspace:
+    needs: [build, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PUBLIC_URL: https://www.munichways.de/App
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          name: munichways-v21
+          path: data
+      - name: Skip the upload if the webspace is up to date
+        id: check
+        run: |
+          rm data/MunichWays_V21.report.json
+          current=true
+          for file in data/*; do
+            VERIFY_WAITS="" bash publish/verify_public.sh "$PUBLIC_URL/$(basename "$file")" "$file" || current=false
+          done
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+      - name: Upload
+        if: steps.check.outputs.current == 'false'
+        env:
+          FTP_SERVER: ${{ vars.FTP_SERVER }}
+          FTP_USERNAME: ${{ vars.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          sudo apt-get update && sudo apt-get install --yes lftp
+          bash publish/ftp_upload.sh data . /save
+      - name: Check the public files
+        if: steps.check.outputs.current == 'false'
+        run: |
+          for file in data/*; do
+            bash publish/verify_public.sh "$PUBLIC_URL/$(basename "$file")" "$file"
+          done

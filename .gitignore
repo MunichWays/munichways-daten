@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+.venv/
+data/
+secret.json
+v21/cache/
+*.osm.pbf
+*.osm.pbf.part

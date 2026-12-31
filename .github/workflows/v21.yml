@@ -1,0 +1,45 @@
+name: Build MunichWays V21
+
+# Only builds and checks. Publishing (release, webspace) follows in a later step.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v21
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: v21
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: v21/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Build from Masterliste, mappings and OpenStreetMap
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+        run: |
+          umask 077
+          trap 'rm -f secret.json' EXIT
+          printf '%s' "$SERVICE_ACCOUNT_JSON" > secret.json
+          node main.mjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: munichways-v21
+          if-no-files-found: error
+          path: |
+            data/MunichWays_V21.geojson
+            data/MunichWays_V21.report.json
+            data/Hauptstrecken.geojson

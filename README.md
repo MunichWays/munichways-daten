@@ -30,6 +30,12 @@ Der POI-Export liest OpenStreetMap über die Overpass-API für Oberbayern:
 Trinkwasserstellen (nur `drinking_water=yes`), öffentliche Toiletten und
 Fahrrad-Reparaturstationen. Die App lädt sie von `App/poi/`.
 
+## V21 (im Aufbau)
+
+`v21/` baut eine schlanke Datei mit einem Feature je Masterliste-Eintrag und getrennten Angaben für
+IST- und ZIEL-Netz, dazu `Hauptstrecken.geojson`. Der Workflow `v21.yml` läuft nur von Hand und
+veröffentlicht nichts. Mehr dazu in [v21/README.md](v21/README.md) und [schema/MunichWays_V21.md](schema/MunichWays_V21.md).
+
 ## Excel-Listen aus der Masterliste
 
 `listen/build_listen.py` erzeugt aus der Masterliste (Google Sheet) 31 Excel-Listen

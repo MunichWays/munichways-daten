@@ -1,0 +1,12 @@
+{
+  "name": "munichways-v21",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node main.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "osm-read": "^0.7.0"
+  }
+}

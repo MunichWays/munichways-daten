@@ -10,6 +10,7 @@ import {downloadOsm} from './download_osm.mjs';
 import {ENTRY_SHEETS, readEntries, readRoutes, ROUTE_SHEET} from './entries.mjs';
 import {loadMappingFiles, loadSheets, signIn} from './google.mjs';
 import {resolveWays} from './mappings.mjs';
+import {lengthOf, matchCourses, nearCourses} from './match_routes.mjs';
 import {readWays} from './osm_ways.mjs';
 
 const SPREADSHEET_ID = '1PZ_4oEh7ycMILtyvlzan2lax4qjPPQeQLvmxTJbDpds';
@@ -36,16 +37,27 @@ const waysByEntry = resolveWays(files, new Map(entries.map(({id, properties}) =>
 console.log(`${files.length} mapping files, ${waysByEntry.size} of these entries have a mapping.`);
 
 if (!existsSync(options.osm)) await downloadOsm(options.osm);
-const ways = await readWays(options.osm, new Set([...waysByEntry.values()].flat()));
+const courses = await json(here('hauptstrecken_verlauf.json'));
+const {ways, highways} = await readWays(options.osm, new Set([...waysByEntry.values()].flat()), nearCourses(courses));
 const {geojson, report} = buildV21({entries, waysByEntry, ways});
 if (geojson.features.length < MIN_ENTRIES) {
     throw new Error(`Only ${geojson.features.length} entries, expected at least ${MIN_ENTRIES}. Nothing written.`);
 }
-const courses = buildRoutes(routes, await json(here('hauptstrecken_verlauf.json')));
+const preferred = {};
+for (const {properties} of geojson.features) for (const name of properties.munichways_strecken_ist ?? []) {
+    preferred[name] ??= new Set();
+    properties.osm_ids.forEach(id => preferred[name].add(id));
+}
+const matched = matchCourses({courses, ways, highways, preferred});
+const mainRoutes = buildRoutes(routes, matched);
+// Longer pieces without a way: the course was changed in OSM and needs a look.
+const routesWithoutWay = Object.fromEntries(Object.entries(matched)
+    .map(([name, parts]) => [name, Math.round(parts.filter(({id}) => id === null).reduce((sum, {coordinates}) => sum + lengthOf(coordinates), 0))])
+    .filter(([, metres]) => metres > 0));
 
 await mkdir(options.ausgabe, {recursive: true});
 const sha256 = {};
-for (const [name, content] of [['MunichWays_V21.geojson', geojson], ['Hauptstrecken.geojson', courses]]) {
+for (const [name, content] of [['MunichWays_V21.geojson', geojson], ['Hauptstrecken.geojson', mainRoutes]]) {
     const text = JSON.stringify(content);
     sha256[name] = createHash('sha256').update(text).digest('hex');
     await writeFile(`${options.ausgabe}/${name}`, text);
@@ -54,8 +66,9 @@ for (const [name, content] of [['MunichWays_V21.geojson', geojson], ['Hauptstrec
 const {missingWays, entriesWithoutExistingWay, ...counts} = report;
 await writeFile(`${options.ausgabe}/MunichWays_V21.report.json`, JSON.stringify({
     createdAt: new Date().toISOString(), sha256, ...counts, entriesOutsideScope: skipped,
-    problems, entriesWithoutExistingWay, missingWays,
+    problems, metresWithoutWay: routesWithoutWay, entriesWithoutExistingWay, missingWays,
 }, null, 2));
 console.log(JSON.stringify(counts));
+console.log(`Metres of main routes without an OSM way: ${JSON.stringify(routesWithoutWay)}`);
 for (const problem of problems.slice(0, 20)) console.warn(`WARNUNG ${problem}`);
 console.log(`${problems.length} problems in the sheet, ${Object.keys(missingWays).length} entries with ways that no longer exist (see report).`);

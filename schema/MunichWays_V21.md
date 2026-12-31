@@ -46,7 +46,13 @@ Der Verlauf steht in `v21/hauptstrecken_verlauf.json` und nicht in den Einträge
 Strecke hinaus, und für einzelne Stücke gibt es keinen Eintrag. Name, Nummer und Link kommen aus dem Blatt `Hauptstrecken`.
 Fehlt zu einer Hauptstrecke der Verlauf oder umgekehrt, bricht der Lauf ab.
 
+Der Export legt den Verlauf bei jedem Lauf auf die aktuellen OSM-Wege. Teil i der Geometrie liegt auf dem Weg
+`osm_ids[i]`, in Fahrtreihenfolge. Es ist nur das benutzte Stück des Wegs. Steht dort `null`, gibt es an der Stelle
+keinen passenden Weg; der Verlauf bleibt trotzdem durchgehend. Hat eine Fahrbahn einen eigenen Radweg
+(`cycleway=separate` oder `bicycle=use_sidepath`), liegt der Verlauf auf diesem Radweg.
+
 ## `MunichWays_V21.report.json`
 
 Datum, sha256, Zählungen, `problems` (Fehler in der Masterliste, z. B. unbekannter Streckenname),
-`missingWays` (OSM-Wege, die es nicht mehr gibt) und `entriesWithoutExistingWay`.
+`missingWays` (OSM-Wege, die es nicht mehr gibt), `entriesWithoutExistingWay` und
+`metresWithoutWay` (Meter je Hauptstrecke ohne OSM-Weg; steigt der Wert, hat sich dort in OSM etwas geändert).

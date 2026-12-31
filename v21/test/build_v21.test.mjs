@@ -37,9 +37,10 @@ test('the order of the input does not change the file', () => {
 
 test('main routes need a course, and a course needs a route', () => {
     const route = (name, current = true) => ({name, number: 'RV04', link: '', current});
-    const line = [[[11.5, 48.1], [11.6, 48.1]]];
+    const line = [{id: 5, coordinates: [[11.5, 48.1], [11.55, 48.1]]}, {id: null, coordinates: [[11.55, 48.1], [11.6, 48.1]]}];
     const {features} = buildRoutes([route('A'), route('Nur Ziel', false)], {A: line});
-    assert.deepEqual(features.map(feature => feature.properties), [{name: 'A', number: 'RV04'}]);
+    assert.deepEqual(features.map(feature => feature.properties), [{name: 'A', number: 'RV04', osm_ids: [5, null]}]);
+    assert.equal(features[0].geometry.coordinates.length, 2);
     assert.throws(() => buildRoutes([route('A'), route('B')], {A: line}), /Ohne Verlauf: B/);
     assert.throws(() => buildRoutes([route('A')], {A: line, C: line}), /nicht im Blatt: C/);
 });

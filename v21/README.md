@@ -12,7 +12,7 @@ Die V20 läuft unverändert weiter.
 | Google Sheet, Blatt `Hauptstrecken` | Name, Nr, IST, ZIEL, Art, Link je Strecke |
 | Google-Drive-Ordner mit den Zuordnungen | OSM-Wege je Eintrag, erkannt an der `unique_id` |
 | Geofabrik, Oberbayern | aktuelle Geometrie der Wege |
-| `hauptstrecken_verlauf.json` | festgelegter Verlauf der Hauptstrecken |
+| `hauptstrecken_verlauf.json` | festgelegter Verlauf der Hauptstrecken, wird bei jedem Lauf auf die OSM-Wege gelegt (`match_routes.mjs`) |
 
 Mehrere Strecken stehen in einer Zelle mit Komma getrennt, so wie es die Mehrfachauswahl in Google Sheets schreibt.
 Ein unbekannter Streckenname wird nicht veröffentlicht und steht als Problem im Bericht.

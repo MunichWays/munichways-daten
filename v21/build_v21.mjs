@@ -47,7 +47,8 @@ export function buildV21({entries, waysByEntry, ways}) {
 /**
  * One feature per Hauptstrecke with its agreed course. The entries alone leave gaps and
  * stick out, because an OSM way can be longer than the part a route uses.
- * courses: {name: [[[lon, lat], …], …]}
+ * courses: {name: [{id, coordinates}]} from matchCourses(). Part i lies on the way osm_ids[i],
+ * null where there is none.
  */
 export function buildRoutes(routes, courses) {
     const current = routes.filter(route => route.current);
@@ -60,8 +61,11 @@ export function buildRoutes(routes, courses) {
         type: 'FeatureCollection', schema: 'munichways-hauptstrecken', schemaVersion: 1,
         features: current.map(({name, number, link}) => ({
             type: 'Feature', id: name,
-            geometry: {type: 'MultiLineString', coordinates: courses[name].map(line => line.map(round))},
-            properties: Object.fromEntries(Object.entries({name, number, link}).filter(([, value]) => value && value !== '-')),
+            geometry: {type: 'MultiLineString', coordinates: courses[name].map(({coordinates}) => coordinates.map(round))},
+            properties: {
+                ...Object.fromEntries(Object.entries({name, number, link}).filter(([, value]) => value && value !== '-')),
+                osm_ids: courses[name].map(({id}) => id),
+            },
         })),
     };
 }

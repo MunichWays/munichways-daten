@@ -44,6 +44,9 @@ grep -q bleibt "$work/ftp/IST_RadlVorrangNetz_MunichWays_V20.geojson" || fail "f
 grep -q 'STOR .*\.in\.a\.geojson' "$work/ftp.log" || fail "kein temporärer Name"
 ! grep -qE 'STOR ([^ ]*/)?a\.geojson' "$work/ftp.log" || fail "direkt auf den Zielnamen geschrieben"
 ! grep -q 'geheim' "$work/upload.log" || fail "Passwort im Log"
+mkdir "$work/gpx"; echo '<gpx/>' > "$work/gpx/ostring.gpx"
+for _ in 1 2; do HOME="$work/home" ./ftp_upload.sh "$work/gpx" strecken > "$work/upload.log" 2>&1 || fail "Unterordner"; done
+cmp "$work/gpx/ostring.gpx" "$work/ftp/strecken/ostring.gpx" || fail "Datei im Unterordner"
 echo "ok - Upload über temporären Namen, nichts gelöscht, Kopie in save"
 
 # --- old copies --------------------------------------------------------------------------
@@ -118,4 +121,8 @@ grep -q Unverändert "$work/release.log" || fail "gleicher Inhalt"
 sleep 1; echo '{"h":2}' > "$work/data/Hauptstrecken.geojson"
 ./release.sh "$work/data" > "$work/release.log" || fail "zweites Release"
 [[ -d "$work/releases/$today-2" ]] || fail "zweites Release am selben Tag"
+sleep 1; echo '<gpx/>' > "$work/data/ostring.gpx"
+./release.sh "$work/data" > "$work/release.log" || fail "Release mit GPX"
+[[ -f "$work/releases/$today-3/ostring.gpx" ]] && grep -q 'ostring.gpx' "$work/releases/$today-3/notes" || fail "GPX im Release"
+./release.sh "$work/data" > "$work/release.log" && grep -q Unverändert "$work/release.log" || fail "gleiche GPX-Dateien"
 echo "ok - Release nur bei neuem Inhalt, zweites am selben Tag mit -2"

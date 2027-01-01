@@ -2,6 +2,8 @@ node_modules/
 __pycache__/
 .venv/
 data/
+gpx/
+gpx-before/
 secret.json
 v21/cache/
 *.osm.pbf

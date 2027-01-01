@@ -90,6 +90,24 @@ jobs:
             data/MunichWays_V21.geojson
             data/MunichWays_V21.report.json
             data/Hauptstrecken.geojson
+      # The routing of RadlNavi must not stop the data: without it the last files stay.
+      - name: GPX files of the Hauptstrecken
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p ../gpx ../gpx-before
+          gh release download --pattern '*.gpx' --dir ../gpx-before || echo "Noch keine GPX-Dateien im letzten Release."
+          # The last files first, so that none is missing if the routing takes too long.
+          cp ../gpx-before/*.gpx ../gpx/ || true
+          node strecken_gpx.mjs ../data/Hauptstrecken.geojson ../gpx ../gpx-before
+      - uses: actions/upload-artifact@v6
+        with:
+          name: strecken-gpx
+          if-no-files-found: warn
+          path: gpx/*.gpx
 
   release:
     needs: build
@@ -103,6 +121,11 @@ jobs:
       - uses: actions/download-artifact@v6
         with:
           name: munichways-v21
+          path: data
+      - uses: actions/download-artifact@v6
+        continue-on-error: true
+        with:
+          name: strecken-gpx
           path: data
       - run: bash publish/release.sh data
         env:
@@ -122,6 +145,11 @@ jobs:
         with:
           name: munichways-v21
           path: data
+      - uses: actions/download-artifact@v6
+        continue-on-error: true
+        with:
+          name: strecken-gpx
+          path: gpx
       - name: Skip the upload if the webspace is up to date
         id: check
         run: |
@@ -131,6 +159,12 @@ jobs:
             VERIFY_WAITS="" bash publish/verify_public.sh "$PUBLIC_URL/$(basename "$file")" "$file" || current=false
           done
           echo "current=$current" >> "$GITHUB_OUTPUT"
+          shopt -s nullglob
+          gpx=true
+          for file in gpx/*.gpx; do
+            VERIFY_WAITS="" bash publish/verify_public.sh "$PUBLIC_URL/strecken/$(basename "$file")" "$file" || gpx=false
+          done
+          echo "gpx=$gpx" >> "$GITHUB_OUTPUT"
       - name: Upload
         if: steps.check.outputs.current == 'false'
         env:
@@ -145,4 +179,16 @@ jobs:
         run: |
           for file in data/*; do
             bash publish/verify_public.sh "$PUBLIC_URL/$(basename "$file")" "$file"
+          done
+      - name: Upload the GPX files
+        if: steps.check.outputs.gpx == 'false'
+        env:
+          FTP_SERVER: ${{ vars.FTP_SERVER }}
+          FTP_USERNAME: ${{ vars.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          sudo apt-get update && sudo apt-get install --yes lftp
+          bash publish/ftp_upload.sh gpx strecken
+          for file in gpx/*.gpx; do
+            bash publish/verify_public.sh "$PUBLIC_URL/strecken/$(basename "$file")" "$file"
           done

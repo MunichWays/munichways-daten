@@ -1,0 +1,20 @@
+{
+  "Altstadt-RadlRing": [["Isartor", 48.1342, 11.5822], ["Sendlinger Tor", 48.1338, 11.5668], ["Karlsplatz (Stachus)", 48.1393, 11.5657], ["Haus der Kunst", 48.1442, 11.5845], ["Isartor", 48.1342, 11.5822]],
+  "Mittlerer-Radlring": [["Bavaria", 48.1306, 11.5465], ["Münchner Freiheit", 48.162, 11.586], ["Friedensengel", 48.141, 11.598], ["Ludwigsbrücke", 48.1317, 11.586], ["Bavaria", 48.1306, 11.5465]],
+  "Markt-Schwaben": [["Altstadtring", 48.1412, 11.5832], ["Feldkirchen", 48.152, 11.7261]],
+  "Nord-Süd-Olympiapark-Hochufer": [["Oberschleißheim", 48.2404, 11.5497], ["Großhesseloher Brücke", 48.0753, 11.5427]],
+  "Blutenburgstraße-Fürstenrieder": [["Allach", 48.2129, 11.4613], ["Forstenried", 48.079, 11.503]],
+  "Radl-Stammstrecke": [["Hauptbahnhof", 48.1422, 11.5556], ["Olching", 48.2102, 11.3382]],
+  "PanoramaRadweg": [["Rosenheimer Straße", 48.1314, 11.588], ["Keferloh", 48.0959, 11.7289]],
+  "Bavaria-Westring": [["Bavaria", 48.1306, 11.5468], ["Allach", 48.195, 11.4572]],
+  "Isartalbahnweg-Sauerlach": [["Ludwigsbrücke", 48.1323, 11.5852], ["Sauerlach", 47.9786, 11.6478]],
+  "IsarRadweg": [["Thalkirchner Brücke", 48.1004, 11.5511], ["Ismaning", 48.271, 11.6865]],
+  "NordRadweg": [["Gern", 48.1615, 11.5145], ["Isar", 48.2052, 11.6382]],
+  "Nymphenburger-Schloss": [["Tivolistraße", 48.1497, 11.5972], ["Allach", 48.1908, 11.4584]],
+  "WürmRadweg": [["Starnberg", 47.9956, 11.3407], ["Allach", 48.1971, 11.4599]],
+  "Tangente-Leuchtenbergring": [["Balanstraße", 48.1157, 11.6024], ["Denninger Straße", 48.1488, 11.6162]],
+  "Hirschgarten-Südpark-Tierpark": [["Hirschgarten", 48.1453, 11.5245], ["Tierpark", 48.0952, 11.5574]],
+  "Michael-Hälsig-Route": [["Pasing", 48.1389, 11.4539], ["Prinz-Ludwigs-Höhe", 48.0858, 11.5381]],
+  "Ostring": [["Leinthalerbrücke", 48.1835, 11.63075], ["Harlaching", 48.0957, 11.5585]],
+  "Giesing-Perlach": [["Giesing", 48.118, 11.5759], ["Waldperlach", 48.0896, 11.6589]]
+}

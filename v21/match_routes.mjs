@@ -15,8 +15,10 @@ const between = (a, b, t) => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
 
 // Costs of the most likely sequence of ways (Viterbi).
 const COST = {perMetre: 0.25, direction: 10, otherEntry: 1, otherEntryDrawn: 4, noCycling: 3, besideCycleway: 4, unmatched: 16, connected: 1, jump: 6};
-// Second pass: leave ways without class:bicycle where a rated one lies beside them, keep everything else.
-const DETOUR = {unrated: 7, leaveRated: 3, jump: 18};
+// Second pass: leave ways without class:bicycle where a rated one lies beside them, and take the
+// better rated one of carriageway and cycleway (worse: per 10 m and rating level). Keep everything else.
+const DETOUR = {unrated: 7, leaveRated: 3, worse: 3, jump: 18};
+const PARALLEL = 0.95;
 
 function samples(line) {
     const points = [];
@@ -73,6 +75,8 @@ export function nearCourses(courses) {
  * separate: a carriageway whose cycleway is a way of its own. The course belongs on that
  * cycleway, because entries and ratings are there as well.
  * unrated: has no class:bicycle. If a rated way lies beside it, the course belongs there.
+ * level: 0 black to 3 green from class:bicycle. Carriageway and cycleway side by side: the better
+ * one counts, if cycling is allowed there (example Friedenheimer Straße).
  */
 export function usableHighway(tags = {}) {
     if (!tags.highway || /^(motorway|motorway_link|trunk|trunk_link|construction|proposed|platform|elevator|corridor|bus_stop|raceway)$/.test(tags.highway)) return undefined;
@@ -80,7 +84,11 @@ export function usableHighway(tags = {}) {
     const cycling = allowed || !(tags.bicycle === 'no' || (!tags.bicycle && /^(no|private)$/.test(tags.access ?? '')) || /^(footway|steps|pedestrian)$/.test(tags.highway));
     const separate = tags.bicycle === 'use_sidepath'
         || ['cycleway', 'cycleway:both', 'cycleway:left', 'cycleway:right'].some(key => tags[key] === 'separate');
-    return {cycling, separate, unrated: !tags['class:bicycle']};
+    const level = {'-3': 0, '-2': 0, '-1': 1, 1: 2, 2: 3, 3: 3}[tags['class:bicycle']];
+    return {cycling, separate, unrated: !tags['class:bicycle'], level,
+        carriageway: !/^(cycleway|path|footway|pedestrian|track|bridleway|steps)$/.test(tags.highway),
+        // Beside a compulsory cycleway the carriageway is no choice.
+        choice: cycling && level !== undefined && tags.bicycle !== 'use_sidepath'};
 }
 
 function wayIndex(ways, highways) {
@@ -121,7 +129,7 @@ function candidates({lines, grid}, {point, direction}, highways, preferred) {
                 const cost = off * COST.perMetre + (1 - parallel) * COST.direction
                     + (highways.get(id).cycling ? 0 : COST.noCycling) + (highways.get(id).separate ? COST.besideCycleway : 0);
                 nearest = Math.min(nearest, off);
-                if (!best.has(id) || cost < best.get(id).cost) best.set(id, {id, cost, place, at: at[i - 1] + along});
+                if (!best.has(id) || cost < best.get(id).cost) best.set(id, {id, cost, place, at: at[i - 1] + along, parallel});
             }
         }
     }
@@ -175,7 +183,17 @@ function mostLikely(points, index, highways, preferred, first) {
         const options = candidates(index, point, highways, preferred);
         if (first) for (const option of options) {
             if (unrated(option.id)) option.cost += DETOUR.unrated;
-            if (option.id !== first[k].id && !unrated(first[k].id)) option.cost += DETOUR.leaveRated;
+            const {carriageway, choice, level, separate} = highways.get(option.id) ?? {};
+            if (!choice || option.parallel < PARALLEL) {
+                if (option.id !== first[k].id && !unrated(first[k].id)) option.cost += DETOUR.leaveRated;
+                continue;
+            }
+            const beside = options.map(other => ({...highways.get(other.id), parallel: other.parallel}))
+                .filter(other => other.choice && other.parallel >= PARALLEL && other.carriageway !== carriageway).map(other => other.level);
+            const better = beside.length && level > Math.max(...beside);
+            if (beside.length) option.cost += DETOUR.worse * Math.max(0, Math.max(...beside) - level);
+            if (better && separate) option.cost -= COST.besideCycleway;
+            if (!better && option.id !== first[k].id && !unrated(first[k].id)) option.cost += DETOUR.leaveRated;
         }
         const jump = (from, to) => {
             if (!first || (first[k - 1].id === from.id && first[k].id === to.id)) return COST.jump;

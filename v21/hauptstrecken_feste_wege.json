@@ -2,5 +2,7 @@
   {"grund": "Alemannenstraße und Schönstraße: auf der Fahrbahn, der Radweg daneben ist Einbahn und der Gehweg gesperrt (Thomas, 2027-01-01)",
    "wege": [1435927069, 156988182, 598478712, 419896618, 598474694, 4011787, 191541406, 592866902]},
   {"grund": "Blumenstraße, Altstadt-RadlRing Richtung Isartor: Radstreifen auf der Fahrbahn, der Radweg gegenüber gilt nur für die Gegenrichtung (Thomas, 2027-01-01)",
-   "wege": [148877272, 51109540, 365018747, 984435670]}
+   "wege": [148877272, 51109540, 365018747, 984435670]},
+  {"grund": "Rosenheimer Straße und Zeppelinstraße, Mittlerer-Radlring: auf der Straße wie im Vorschlag für den Umweg, nicht auf dem bewerteten Radweg an der Isar daneben (2027-01-01)",
+   "wege": [389867038, 156648669, 146504816, 1444731903, 1444731907, 1444731900, 1446735351, 1446735350, 1444731905, 1444731896, 1444731897]}
 ]

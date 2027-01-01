@@ -48,6 +48,19 @@ test('a course on a way without class:bicycle moves to the rated way beside it',
     assert.ok(!usableHighway({highway: 'path', 'class:bicycle': '-1'}).unrated);
 });
 
+test('of a carriageway and the cycleway beside it the better rated one counts, if cycling is allowed there', () => {
+    const run = (carriageway, cycleway, course = 48.1001) => matchCourses({courses: {A: [[[11.501, course], [11.507, course]]]}, ways,
+        highways: new Map([...ways.keys()].map(id => [id, usableHighway(id === 3 ? {highway: 'cycleway', ...cycleway}
+            : {highway: 'residential', 'cycleway:both': 'separate', ...carriageway})]))}).A.map(({id}) => id);
+    const rating = value => ({'class:bicycle': value});
+    // Friedenheimer Straße: yellow carriageway, old red cycleways.
+    assert.deepEqual(run(rating('1'), rating('-1')), [1, 2]);
+    assert.deepEqual(run({...rating('1'), bicycle: 'use_sidepath'}, rating('-1')), [3]);
+    assert.deepEqual(run({...rating('1'), bicycle: 'no'}, rating('-1')), [3]);
+    assert.deepEqual(run(rating('1'), rating('1')), [3]);
+    assert.deepEqual(run(rating('1'), rating('2'), 48.1), [3]);
+});
+
 test('a way agreed by hand stays although a cycleway or a rated way lies beside it', () => {
     const roads = new Map([...ways.keys()].map(id => [id, {cycling: true, separate: id < 3, unrated: id !== 3}]));
     const course = {courses: {A: [[[11.501, 48.1], [11.507, 48.1]]]}, ways, highways: roads};

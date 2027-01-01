@@ -242,13 +242,16 @@ function matchLine(line, index, highways, preferred) {
 
 /**
  * courses: {name: [[[lon, lat], …], …]}, ways: Map way id → [[lon, lat], …], highways: Map way id → usableHighway(),
- * preferred: {name: Set of way ids} from the entries of the route.
+ * preferred: {name: Set of way ids} from the entries of the route,
+ * fixed: way ids agreed by hand, the rules about cycleways and ratings do not move a course away from them.
  * Returns {name: [{id, coordinates}]}; id is null where no way lies under the course.
  */
-export function matchCourses({courses, ways, highways, preferred = {}}) {
-    const index = wayIndex(ways, highways);
+export function matchCourses({courses, ways, highways, preferred = {}, fixed = []}) {
+    const roads = new Map(highways);
+    for (const id of fixed) if (roads.has(id)) roads.set(id, {cycling: true, separate: false, unrated: false});
+    const index = wayIndex(ways, roads);
     return Object.fromEntries(Object.entries(courses).map(([name, lines]) =>
-        [name, joinLines(lines.map(line => line.map(toMetres))).flatMap(line => matchLine(line, index, highways, preferred[name] ?? new Set()))]));
+        [name, joinLines(lines.map(line => line.map(toMetres))).flatMap(line => matchLine(line, index, roads, new Set([...preferred[name] ?? [], ...fixed])))]));
 }
 
 export const lengthOf = coordinates => coordinates.map(toMetres).reduce((sum, point, i, all) => i ? sum + distance(all[i - 1], point) : 0, 0);

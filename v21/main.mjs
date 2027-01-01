@@ -48,7 +48,7 @@ for (const {properties} of geojson.features) for (const name of properties.munic
     preferred[name] ??= new Set();
     properties.osm_ids.forEach(id => preferred[name].add(id));
 }
-const matched = matchCourses({courses, ways, highways, preferred});
+const matched = matchCourses({courses, ways, highways, preferred, fixed: (await json(here('hauptstrecken_feste_wege.json'))).flatMap(({wege}) => wege)});
 const mainRoutes = buildRoutes(routes, matched);
 // Longer pieces without a way: the course was changed in OSM and needs a look.
 const routesWithoutWay = Object.fromEntries(Object.entries(matched)

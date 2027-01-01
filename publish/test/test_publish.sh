@@ -46,6 +46,20 @@ grep -q 'STOR .*\.in\.a\.geojson' "$work/ftp.log" || fail "kein temporärer Name
 ! grep -q 'geheim' "$work/upload.log" || fail "Passwort im Log"
 echo "ok - Upload über temporären Namen, nichts gelöscht, Kopie in save"
 
+# --- old copies --------------------------------------------------------------------------
+python3 test/test_save_cleanup.py 2> "$work/unit.log" || fail "Regeln zum Aufräumen"
+for time in 2020-02-03_10-00-00 2020-02-10_10-00-00; do echo alt > "$work/ftp/save/a_$time.geojson"; done
+echo x > "$work/ftp/save/ohne Datum.txt"
+mkdir -p "$work/ftp/save/ordner"
+HOME="$work/home" python3 save_cleanup.py > "$work/save.log" || fail "Auflisten"
+[[ -f "$work/ftp/save/a_2020-02-03_10-00-00.geojson" ]] || fail "ohne Haken gelöscht"
+grep -q 'Überflüssig: 1 Dateien' "$work/save.log" || fail "Anzahl überflüssig"
+HOME="$work/home" python3 save_cleanup.py --loeschen > "$work/save.log" || fail "Löschen"
+[[ ! -f "$work/ftp/save/a_2020-02-03_10-00-00.geojson" ]] || fail "nicht gelöscht"
+[[ -f "$work/ftp/save/a_2020-02-10_10-00-00.geojson" && -f "$work/ftp/save/ohne Datum.txt" && -d "$work/ftp/save/ordner" ]] || fail "zu viel gelöscht"
+[[ "$(find "$work/ftp/save" -name 'a_20*.geojson' | wc -l)" == 2 && -f "$work/ftp/a.geojson" ]] || fail "zu viel gelöscht"
+echo "ok - räumt nur überflüssige Kopien weg, und nur mit --loeschen"
+
 ! HOME="$work/home" FTP_PASSWORD=falsch-456 FTP_TIMEOUT=60 ./ftp_upload.sh "$work/upload" . > "$work/upload.log" 2>&1 || fail "falsches Passwort"
 ! grep -q 'falsch-456' "$work/upload.log" || fail "Passwort im Log"
 ! FTP_PASSWORD='' ./ftp_upload.sh "$work/upload" . > "$work/upload.log" 2>&1 || fail "fehlendes Passwort"

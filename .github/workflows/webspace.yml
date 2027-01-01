@@ -1,0 +1,32 @@
+name: Webspace aufräumen
+
+on:
+  workflow_dispatch:
+    inputs:
+      loeschen:
+        description: "Überflüssige Kopien in App/save wirklich löschen (ohne Haken: nur auflisten)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webspace
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 publish/test/test_save_cleanup.py
+      - run: sudo apt-get update && sudo apt-get install --yes lftp
+      - name: Datierte Kopien in App/save
+        env:
+          FTP_SERVER: ${{ vars.FTP_SERVER }}
+          FTP_USERNAME: ${{ vars.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          DELETE: ${{ inputs.loeschen && '--loeschen' || '' }}
+        run: python3 publish/save_cleanup.py $DELETE | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

@@ -82,6 +82,7 @@ Für lokale Läufe sind keine Zugangsdaten nötig. Hochladen kann nur der Workfl
 |---|---|---|
 | `export.yml` (Build RadlVorrangNetz App GeoJSON) | montags 05:10 UTC (nach dem Lauf der Masterliste) und manuell | Webspace `App/`, datierte Kopien in `App/save/` |
 | `osmexport.yml` (Export OSM POIs) | montags 03:30 UTC und manuell | Webspace `App/poi/`, Kopien in `App/save/` |
+| `webspace.yml` (Webspace aufräumen) | manuell, ohne Haken nur auflisten | alte Kopien in `App/save/`: es bleiben 4 Wochen, dann die letzte je Monat (6 Monate) und je Jahr |
 | `listen.yml` (Update Masterliste Excel lists) | montags 05:40 UTC und manuell, auf Wunsch nur als Prüfung | Google Drive, Ordner `Download/Listen` |
 
 Der Upload der Karten und POIs läuft per FTP mit TLS auf das Webhosting von munichways.de. Die

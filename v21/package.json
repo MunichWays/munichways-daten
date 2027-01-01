@@ -8,5 +8,11 @@
   },
   "dependencies": {
     "osm-read": "^0.7.0"
+  },
+  "overrides": {
+    "osm-read": {
+      "protobufjs": "^7.6.6",
+      "http-server": "^14.1.1"
+    }
   }
 }

@@ -1,4 +1,6 @@
 [
   {"grund": "Alemannenstraße und Schönstraße: auf der Fahrbahn, der Radweg daneben ist Einbahn und der Gehweg gesperrt (Thomas, 2027-01-01)",
-   "wege": [1435927069, 156988182, 598478712, 419896618, 598474694, 4011787, 191541406, 592866902]}
+   "wege": [1435927069, 156988182, 598478712, 419896618, 598474694, 4011787, 191541406, 592866902]},
+  {"grund": "Blumenstraße, Altstadt-RadlRing Richtung Isartor: Radstreifen auf der Fahrbahn, der Radweg gegenüber gilt nur für die Gegenrichtung (Thomas, 2027-01-01)",
+   "wege": [148877272, 51109540, 365018747, 984435670]}
 ]

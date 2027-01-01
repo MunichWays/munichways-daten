@@ -35,6 +35,9 @@ time="$(date -u +'%Y-%m-%d_%H-%M-%S')"
 if [[ -n "$save" ]]; then
   printf 'set cmd:fail-exit no\nmkdir -p "%s"\nset cmd:fail-exit yes\n' "$save" >> "$commands"
 fi
+if [[ "$target" != . ]]; then
+  printf 'set cmd:fail-exit no\nmkdir -p "%s"\nset cmd:fail-exit yes\n' "$target" >> "$commands"
+fi
 count=0
 for path in "$folder"/*; do
   [[ -f "$path" ]] || continue

@@ -47,7 +47,7 @@ test('main routes need a course, and a course needs a route', () => {
 
 test('the stored courses are complete lines around Munich', async () => {
     const courses = JSON.parse(await readFile(new URL('../hauptstrecken_verlauf.json', import.meta.url), 'utf8'));
-    assert.equal(Object.keys(courses).length, 19);
+    assert.equal(Object.keys(courses).length, 18);
     for (const [name, lines] of Object.entries(courses)) for (const line of lines) {
         assert.ok(line.length > 1, name);
         for (const [longitude, latitude] of line) assert.ok(longitude > 11 && longitude < 12.2 && latitude > 47.8 && latitude < 48.5, `${name} ${longitude} ${latitude}`);

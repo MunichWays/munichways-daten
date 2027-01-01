@@ -50,6 +50,7 @@ Der Export legt den Verlauf bei jedem Lauf auf die aktuellen OSM-Wege. Teil i de
 `osm_ids[i]`, in Fahrtreihenfolge. Es ist nur das benutzte Stück des Wegs. Steht dort `null`, gibt es an der Stelle
 keinen passenden Weg; der Verlauf bleibt trotzdem durchgehend. Hat eine Fahrbahn einen eigenen Radweg
 (`cycleway=separate` oder `bicycle=use_sidepath`), liegt der Verlauf auf diesem Radweg.
+Vorrang hat immer ein Weg mit `class:bicycle`: Liegt er höchstens 25 m neben einem unbewerteten, geht der Verlauf über den bewerteten.
 
 ## `MunichWays_V21.report.json`
 

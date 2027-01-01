@@ -15,6 +15,8 @@ const between = (a, b, t) => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
 
 // Costs of the most likely sequence of ways (Viterbi).
 const COST = {perMetre: 0.25, direction: 10, otherEntry: 1, otherEntryDrawn: 4, noCycling: 3, besideCycleway: 4, unmatched: 16, connected: 1, jump: 6};
+// Second pass: leave ways without class:bicycle where a rated one lies beside them, keep everything else.
+const DETOUR = {unrated: 7, leaveRated: 3, jump: 18};
 
 function samples(line) {
     const points = [];
@@ -70,6 +72,7 @@ export function nearCourses(courses) {
  * May the way be part of a cycling route at all, and is cycling allowed on it?
  * separate: a carriageway whose cycleway is a way of its own. The course belongs on that
  * cycleway, because entries and ratings are there as well.
+ * unrated: has no class:bicycle. If a rated way lies beside it, the course belongs there.
  */
 export function usableHighway(tags = {}) {
     if (!tags.highway || /^(motorway|motorway_link|trunk|trunk_link|construction|proposed|platform|elevator|corridor|bus_stop|raceway)$/.test(tags.highway)) return undefined;
@@ -77,7 +80,7 @@ export function usableHighway(tags = {}) {
     const cycling = allowed || !(tags.bicycle === 'no' || (!tags.bicycle && /^(no|private)$/.test(tags.access ?? '')) || /^(footway|steps|pedestrian)$/.test(tags.highway));
     const separate = tags.bicycle === 'use_sidepath'
         || ['cycleway', 'cycleway:both', 'cycleway:left', 'cycleway:right'].some(key => tags[key] === 'separate');
-    return {cycling, separate};
+    return {cycling, separate, unrated: !tags['class:bicycle']};
 }
 
 function wayIndex(ways, highways) {
@@ -112,13 +115,13 @@ function candidates({lines, grid}, {point, direction}, highways, preferred) {
                 const {line, at} = lines.get(id), [a, b] = [line[i - 1], line[i]], length = distance(a, b);
                 if (!length) continue;
                 const along = Math.max(0, Math.min(length, ((point[0] - a[0]) * (b[0] - a[0]) + (point[1] - a[1]) * (b[1] - a[1])) / length));
-                const off = distance(point, between(a, b, along / length));
+                const place = between(a, b, along / length), off = distance(point, place);
                 if (off > REACH) continue;
                 const parallel = Math.abs((direction[0] * (b[0] - a[0]) + direction[1] * (b[1] - a[1])) / length);
                 const cost = off * COST.perMetre + (1 - parallel) * COST.direction
                     + (highways.get(id).cycling ? 0 : COST.noCycling) + (highways.get(id).separate ? COST.besideCycleway : 0);
                 nearest = Math.min(nearest, off);
-                if (!best.has(id) || cost < best.get(id).cost) best.set(id, {id, cost, at: at[i - 1] + along});
+                if (!best.has(id) || cost < best.get(id).cost) best.set(id, {id, cost, place, at: at[i - 1] + along});
             }
         }
     }
@@ -163,12 +166,21 @@ function section(way, from, to) {
     return straight(from, to);
 }
 
-function matchLine(line, index, highways, preferred) {
-    const points = samples(line);
+/** Most likely way at every sample point: [{id, at}]. first: result of the first pass, see DETOUR. */
+function mostLikely(points, index, highways, preferred, first) {
+    const unrated = id => id === null || highways.get(id).unrated;
     const steps = [];
-    for (const point of points) {
+    points.forEach((point, k) => {
         const previous = steps[steps.length - 1];
         const options = candidates(index, point, highways, preferred);
+        if (first) for (const option of options) {
+            if (unrated(option.id)) option.cost += DETOUR.unrated;
+            if (option.id !== first[k].id && !unrated(first[k].id)) option.cost += DETOUR.leaveRated;
+        }
+        const jump = (from, to) => {
+            if (!first || (first[k - 1].id === from.id && first[k].id === to.id)) return COST.jump;
+            return DETOUR.jump * (from.place && to.place ? Math.max(1, distance(from.place, to.place) / (4 * STEP)) : 1);
+        };
         for (const option of options) {
             if (!previous) { option.total = option.cost; continue; }
             option.total = Infinity;
@@ -177,18 +189,25 @@ function matchLine(line, index, highways, preferred) {
                 if (before.id !== option.id) {
                     const node = before.id !== null && option.id !== null
                         && sharedNode(index.lines.get(before.id), before.at, index.lines.get(option.id), option.at);
-                    change = node && node.off < 3 * STEP ? COST.connected : COST.jump;
+                    change = node && node.off < 3 * STEP ? COST.connected : jump(before, option);
                 }
                 const total = before.total + change + option.cost;
                 if (total < option.total) Object.assign(option, {total, before: i});
             });
         }
         steps.push(options);
-    }
+    });
     if (!steps.length) return [];
     const chosen = [];
     let at = steps[steps.length - 1].reduce((best, option, i, all) => option.total < all[best].total ? i : best, 0);
     for (let i = steps.length - 1; i >= 0; i--) { chosen.unshift(steps[i][at]); at = steps[i][at].before; }
+    return chosen;
+}
+
+function matchLine(line, index, highways, preferred) {
+    const points = samples(line);
+    const first = mostLikely(points, index, highways, preferred);
+    const chosen = mostLikely(points, index, highways, preferred, first);
 
     const runs = [];
     chosen.forEach(({id, at: position}, i) => {

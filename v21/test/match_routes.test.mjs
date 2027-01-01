@@ -37,6 +37,17 @@ test('a course on a carriageway with its own cycleway moves to the cycleway', ()
     assert.ok(!usableHighway({highway: 'tertiary', 'cycleway:both': 'no'}).separate);
 });
 
+test('a course on a way without class:bicycle moves to the rated way beside it', () => {
+    const rated = new Map([...ways.keys()].map(id => [id, {cycling: true, unrated: id !== 3}]));
+    const course = {courses: {A: [[[11.501, 48.1], [11.507, 48.1]]]}, ways};
+    assert.deepEqual(matchCourses({...course, highways: rated}).A.map(({id}) => id), [3]);
+    // A rated carriageway wins over its own cycleway without a rating.
+    const carriageway = new Map([...ways.keys()].map(id => [id, {cycling: true, separate: id < 3, unrated: id === 3}]));
+    assert.deepEqual(matchCourses({...course, highways: carriageway}).A.map(({id}) => id), [1, 2]);
+    assert.ok(usableHighway({highway: 'path'}).unrated);
+    assert.ok(!usableHighway({highway: 'path', 'class:bicycle': '-1'}).unrated);
+});
+
 test('unordered pieces are joined over small gaps, larger gaps stay', () => {
     assert.equal(joinLines([[[0, 0], [100, 0]], [[400, 0], [180, 0]], [[600, 0], [700, 0]]]).length, 2);
     const ring = joinLines([[[0, 0], [1000, 0], [1000, 1000], [0, 1000], [0, 40]]])[0];

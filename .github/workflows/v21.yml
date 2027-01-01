@@ -52,6 +52,27 @@ jobs:
           cache: npm
           cache-dependency-path: v21/package-lock.json
       - run: npm ci
+      # Geofabrik publishes once a night. Further runs of the same day reuse the file.
+      # The day starts at 03:00 UTC, so a run at midnight does not keep the old file for the whole day.
+      - name: Day of the OSM file
+        id: osm
+        run: echo "day=$(date -u -d '3 hours ago' +%F)" >> "$GITHUB_OUTPUT"
+      - name: Look for the OSM file of the day
+        id: osm-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: v21/map.osm.pbf
+          key: osm-oberbayern-${{ steps.osm.outputs.day }}
+      - name: Download the OSM file
+        if: steps.osm-cache.outputs.cache-hit != 'true'
+        run: node download_osm.mjs map.osm.pbf
+      # Saved before the build, so a run that fails later does not need a new download either.
+      - name: Keep the OSM file for the day
+        if: steps.osm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: v21/map.osm.pbf
+          key: osm-oberbayern-${{ steps.osm.outputs.day }}
       - name: Build from Masterliste, mappings and OpenStreetMap
         env:
           SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}

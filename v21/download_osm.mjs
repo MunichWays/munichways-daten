@@ -3,17 +3,21 @@ import {rename, rm} from 'node:fs/promises';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {setTimeout as delay} from 'node:timers/promises';
+import {pathToFileURL} from 'node:url';
 
 const OSM_URL = 'https://download.geofabrik.de/europe/germany/bayern/oberbayern-latest.osm.pbf';
+// 20 minutes in total, so that a short outage at Geofabrik does not end the run.
+const WAITS_SECONDS = [60, 120, 300, 720];
 
 export async function downloadOsm(destination, {
     fetchImpl = fetch,
     wait = delay,
-    attempts = 4,
+    waits = WAITS_SECONDS,
     timeoutMs = 15 * 60 * 1000,
     log = console.log,
 } = {}) {
     const temporaryPath = `${destination}.part`;
+    const attempts = waits.length + 1;
     for (let attempt = 1; attempt <= attempts; attempt++) {
         try {
             const response = await fetchImpl(OSM_URL, {signal: AbortSignal.timeout(timeoutMs)});
@@ -32,9 +36,15 @@ export async function downloadOsm(destination, {
             if (attempt === attempts) {
                 throw new Error(`OSM download failed after ${attempts} attempts`, {cause: error});
             }
-            const retryMs = 5000 * 2 ** (attempt - 1);
-            log(`OSM download attempt ${attempt}/${attempts} failed: ${error.message}; retrying in ${retryMs / 1000}s ...`);
-            await wait(retryMs);
+            const seconds = waits[attempt - 1];
+            const reason = [error.message, error.cause?.code].filter(Boolean).join(', ');
+            log(`OSM download attempt ${attempt}/${attempts} failed: ${reason}; retrying in ${seconds}s ...`);
+            await wait(seconds * 1000);
         }
     }
+}
+
+// node download_osm.mjs map.osm.pbf
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    await downloadOsm(process.argv[2] ?? 'map.osm.pbf');
 }

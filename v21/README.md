@@ -34,6 +34,12 @@ Der Workflow `v21.yml` läuft nur von Hand und baut dann ohne zu veröffentliche
 
 Schlägt nur der Webspace fehl, reicht ein neuer Lauf: Er lädt hoch, auch wenn das Release schon besteht.
 
+Die OSM-Datei lädt der Lauf einmal am Tag und hebt sie im GitHub-Cache auf. Weitere Läufe am selben Tag nutzen
+dieselbe Datei. Der Tag beginnt um 3 Uhr UTC, weil Geofabrik nachts eine neue Datei veröffentlicht. Soll ein Lauf
+neuere OSM-Daten holen, vorher unter „Actions“ → „Caches“ den Eintrag `osm-oberbayern-…` löschen.
+Antwortet Geofabrik nicht, versucht es der Lauf nach 1, 2, 5 und 12 Minuten noch einmal. Scheitert auch das,
+hilft oft ein neuer Lauf, weil er meist auf einem anderen GitHub-Rechner startet.
+
 Tests der Skripte (Linux, mit `lftp`, `jq`, `pyftpdlib` und `pyopenssl`): `bash publish/test/test_publish.sh`
 
 ## Lokal starten
